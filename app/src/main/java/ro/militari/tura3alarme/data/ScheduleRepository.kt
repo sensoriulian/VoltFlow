@@ -13,6 +13,57 @@ class ScheduleRepository(context: Context) {
 
     private val prefs = context.getSharedPreferences("tura3_alarme_prefs", Context.MODE_PRIVATE)
 
+    /** Exportă toate setările într-un JSON (backup / transfer pe alt telefon). */
+    fun exportAllToJson(): String {
+        val root = JSONObject()
+        root.put("app", "ProgramTure")
+        root.put("format", 1)
+        val data = JSONObject()
+        for ((key, value) in prefs.all) {
+            val entry = JSONObject()
+            when (value) {
+                is String -> { entry.put("t", "s"); entry.put("v", value) }
+                is Int -> { entry.put("t", "i"); entry.put("v", value) }
+                is Long -> { entry.put("t", "l"); entry.put("v", value) }
+                is Float -> { entry.put("t", "f"); entry.put("v", value.toDouble()) }
+                is Boolean -> { entry.put("t", "b"); entry.put("v", value) }
+                is Set<*> -> { entry.put("t", "ss"); entry.put("v", JSONArray(value.map { it.toString() })) }
+                else -> continue
+            }
+            data.put(key, entry)
+        }
+        root.put("data", data)
+        return root.toString(2)
+    }
+
+    /** Importă setările dintr-un JSON exportat anterior. Înlocuiește tot ce există. */
+    fun importAllFromJson(json: String): Boolean {
+        return try {
+            val root = JSONObject(json)
+            val data = root.getJSONObject("data")
+            val editor = prefs.edit().clear()
+            val keys = data.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val entry = data.getJSONObject(key)
+                when (entry.getString("t")) {
+                    "s" -> editor.putString(key, entry.getString("v"))
+                    "i" -> editor.putInt(key, entry.getInt("v"))
+                    "l" -> editor.putLong(key, entry.getLong("v"))
+                    "f" -> editor.putFloat(key, entry.getDouble("v").toFloat())
+                    "b" -> editor.putBoolean(key, entry.getBoolean("v"))
+                    "ss" -> {
+                        val arr = entry.getJSONArray("v")
+                        editor.putStringSet(key, (0 until arr.length()).map { arr.getString(it) }.toSet())
+                    }
+                }
+            }
+            editor.commit()
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun getFontScale(): Float = prefs.getFloat("font_scale", 1.0f).coerceIn(0.85f, 1.45f)
 
     fun setFontScale(scale: Float) {

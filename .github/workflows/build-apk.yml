@@ -22,12 +22,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.5'
+      - name: Check signing password
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_PASSWORD" ]; then echo "::error::Lipsește secretul SIGNING_PASSWORD (Settings > Secrets and variables > Actions)"; exit 1; fi
+          echo "SIGNING_KEYSTORE_FILE=$GITHUB_WORKSPACE/app/programture.keystore" >> "$GITHUB_ENV"
       - name: Build Debug APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tura3Alarme-debug-apk
+          name: ProgramTure-apk
           path: app/build/outputs/apk/debug/app-debug.apk
       - name: Publish Release
         env:
@@ -35,9 +43,9 @@ jobs:
         run: |
           VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           TAG="v${VER}-build${{ github.run_number }}"
-          cp app/build/outputs/apk/debug/app-debug.apk "Tura3Alarme-v${VER}.apk"
-          gh release create "$TAG" "Tura3Alarme-v${VER}.apk" \
+          cp app/build/outputs/apk/debug/app-debug.apk "ProgramTure-v${VER}.apk"
+          gh release create "$TAG" "ProgramTure-v${VER}.apk" \
             --repo "${{ github.repository }}" \
-            --title "Tura3Alarme v${VER} (build ${{ github.run_number }})" \
+            --title "Program Ture v${VER} (build ${{ github.run_number }})" \
             --notes "APK construit automat din commit ${{ github.sha }}." \
             --latest

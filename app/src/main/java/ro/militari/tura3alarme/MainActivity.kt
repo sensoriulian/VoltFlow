@@ -353,6 +353,15 @@ fun Tura3App(repository: ScheduleRepository, scheduler: AlarmScheduler) {
                             Toast.makeText(context, "Depoul și numele au fost salvate!", Toast.LENGTH_SHORT).show()
                         },
                         onOpenCycleEditor = { showCycleEditorScreen = true },
+                        onImported = {
+                            fontScaleMultiplier = repository.getFontScale()
+                            profileTitle = repository.getProfileTitle()
+                            depotName = repository.getDepotName()
+                            showHolidays = repository.isShowHolidaysEnabled()
+                            shiftHoursPerDay = repository.getShiftHoursPerDay()
+                            scheduler.rescheduleAllUpcoming(repository)
+                            refreshTrigger++
+                        },
                         onResetCycle = {
                             repository.resetCycleRulesToDefault()
                             scheduler.rescheduleAllUpcoming(repository)
@@ -1959,9 +1968,39 @@ fun SettingsTab(
     currentDepotName: String,
     onSaveProfileAndDepot: (String, String) -> Unit,
     onOpenCycleEditor: () -> Unit,
-    onResetCycle: () -> Unit
+    onResetCycle: () -> Unit,
+    onImported: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use {
+                    it.write(repository.exportAllToJson().toByteArray(Charsets.UTF_8))
+                }
+                Toast.makeText(context, "Setările au fost exportate!", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Eroare la export: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val text = try {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            } catch (e: Exception) { null }
+            if (text != null && repository.importAllFromJson(text)) {
+                onImported()
+                Toast.makeText(context, "Setările au fost importate și alarmele reprogramate!", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(context, "Fișier invalid – nu s-a importat nimic.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val cycleRules = remember(refreshTrigger) { repository.getCycleRules() }
 
     var editableTitle by remember(currentProfileTitle) { mutableStateOf(currentProfileTitle) }
@@ -2249,6 +2288,47 @@ fun SettingsTab(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Resetează la 1-1-2-3-3-L-L-L implicit", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        Surface(
+            color = CardNavy,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Backup setări",
+                    color = AccentYellow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                Text(
+                    text = "Salvează programul, alarmele, CO-urile și notițele într-un fișier. Îl poți importa după reinstalare sau pe alt telefon.",
+                    color = Color(0xFFCBD5E1),
+                    fontSize = 13.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { exportLauncher.launch("ProgramTure-backup-${LocalDate.now()}.json") },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentYellow),
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Default.Upload, contentDescription = null, tint = BgNavy)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("EXPORT", color = BgNavy, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, tint = AccentYellow)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("IMPORT", color = AccentYellow, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }

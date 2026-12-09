@@ -8,18 +8,34 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "ro.militari.tura3alarme"
+        applicationId = "ro.militari.programture"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
 
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
+    val ksFile = System.getenv("SIGNING_KEYSTORE_FILE")
+    val ksPass = System.getenv("SIGNING_PASSWORD")
+    if (ksFile != null && ksPass != null) {
+        signingConfigs {
+            create("fixed") {
+                storeFile = file(ksFile)
+                storePassword = ksPass
+                keyAlias = "programture"
+                keyPassword = ksPass
+            }
+        }
+    }
+
     buildTypes {
+        if (ksFile != null && ksPass != null) {
+            getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
