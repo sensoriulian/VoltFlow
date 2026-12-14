@@ -37,6 +37,7 @@ import com.voltflow.batterymonitor.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
+import com.voltflow.batterymonitor.data.model.AlertPreferences
 import java.util.Locale
 import kotlin.random.Random
 
@@ -48,7 +49,7 @@ class AodChargingActivity : ComponentActivity() {
         val app = application as VoltFlowApp
         setContent {
             val state by app.repository.liveState.collectAsState()
-            val prefs by app.repository.alertPreferences.collectAsState()
+            val prefs by app.repository.alertPreferences.collectAsState(initial = AlertPreferences())
 
             AodScreenContent(
                 watts = state.powerWatts,
