@@ -35,12 +35,6 @@ jobs:
           grep -E '^(e: |ERROR|FAILURE|\* What went wrong)|error:|Could not' build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
           grep -A6 'What went wrong' build.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v5
-        with:
-          name: VoltFlow-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-
       - name: Publish Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
