@@ -1,43 +1,40 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
-    namespace = "ro.militari.tura3alarme"
-    compileSdk = 34
+    namespace = "com.voltflow.batterymonitor"
+    compileSdk = 35
 
     defaultConfig {
-        applicationId = "ro.militari.programture"
+        applicationId = "com.voltflow.batterymonitor"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 8
-        versionName = "1.7"
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
 
-        vectorDrawables {
-            useSupportLibrary = true
-        }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    val ksFile = System.getenv("SIGNING_KEYSTORE_FILE")
-    val ksPass = System.getenv("SIGNING_PASSWORD")
-    if (ksFile != null && ksPass != null) {
-        signingConfigs {
-            create("fixed") {
-                storeFile = file(ksFile)
-                storePassword = ksPass
-                keyAlias = "programture"
-                keyPassword = ksPass
-            }
+    signingConfigs {
+        getByName("debug") {
+            // Cheie fixă, salvată în repo: update-urile se instalează peste versiunea veche fără pierderea datelor
+            storeFile = file("voltflow-debug.keystore")
+            storePassword = "android"
+            keyAlias = "voltflowdebug"
+            keyPassword = "android"
         }
     }
 
     buildTypes {
-        if (ksFile != null && ksPass != null) {
-            getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -54,23 +51,24 @@ android {
     buildFeatures {
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.10"
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
-    implementation("androidx.activity:activity-compose:1.8.2")
-    implementation(platform("androidx.compose:compose-bom:2024.02.00"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.coroutines.android)
+    debugImplementation(libs.androidx.ui.tooling)
 }

@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Program Ture</string>
+    <string name="app_name">VoltFlow</string>
+    <string name="widget_name">VoltFlow Live Meter</string>
 </resources>

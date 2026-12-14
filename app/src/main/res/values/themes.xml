@@ -1,6 +1,13 @@
 <resources>
-    <style name="Theme.Tura3Alarme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#0B1120</item>
-        <item name="android:navigationBarColor">#0B1120</item>
+    <style name="Theme.VoltFlow" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#080C12</item>
+        <item name="android:statusBarColor">#080C12</item>
+        <item name="android:navigationBarColor">#0D131C</item>
+    </style>
+
+    <style name="Theme.VoltFlow.AOD" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
     </style>
 </resources>

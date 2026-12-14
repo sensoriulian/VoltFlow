@@ -1,1 +1,1 @@
-# Proguard rules
+-keep class com.voltflow.batterymonitor.data.local.** { *; }
