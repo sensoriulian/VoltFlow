@@ -1,8 +1,8 @@
 <resources>
     <style name="Theme.VoltFlow" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#080C12</item>
-        <item name="android:statusBarColor">#080C12</item>
-        <item name="android:navigationBarColor">#0D131C</item>
+        <item name="android:windowBackground">#111411</item>
+        <item name="android:statusBarColor">#111411</item>
+        <item name="android:navigationBarColor">#161A16</item>
     </style>
 
     <style name="Theme.VoltFlow.AOD" parent="android:Theme.Material.NoActionBar.Fullscreen">

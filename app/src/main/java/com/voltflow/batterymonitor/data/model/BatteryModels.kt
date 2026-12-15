@@ -75,12 +75,57 @@ data class SpeedTestState(
     val detectedTier: String = "Ready"
 )
 
-data class AlertPreferences(
-    val targetChargeAlertEnabled: Boolean = true,
-    val targetChargePercent: Int = 80,
-    val highTempAlertEnabled: Boolean = true,
-    val highTempThresholdCelsius: Float = 42.0f,
-    val autoLaunchAodOnCharge: Boolean = true,
+data class AppSettings(
+    // Alerts
+    val chargeLimitAlertEnabled: Boolean = false,
+    val chargeLimitPercent: Int = 80,
+    val lowBatteryAlertEnabled: Boolean = false,
+    val lowBatteryPercent: Int = 20,
+    val highTempAlertEnabled: Boolean = false,
+    val highTempThresholdCelsius: Int = 42,
+    val alarmSound: Boolean = false,
+    val alarmToneIdx: Int = 0,          // 0 = notificare, 1 = alarmă, 2 = sonerie
+    val lockScreenNotification: Boolean = true,
+    val monitoringEnabled: Boolean = true,
+    // Measurement
     val invertCurrentSign: Boolean = false,
-    val customDesignCapacityMah: Int = 0 // 0 = auto-detect from system
+    val dualCellMode: Boolean = false,
+    val customDesignCapacityMah: Int = 0, // 0 = auto-detect from system
+    // Appearance
+    val themeIdx: Int = 0,              // 0 = Dark Olive, 1 = AMOLED Black
+    val language: String = "",          // "" = auto, "ro", "en"
+    val tempFahrenheit: Boolean = false,
+    // Always-On Display
+    val aodMode: Int = 0,               // 0 = locked & charging, 1 = whenever charging starts, 2 = disabled
+    val aodClockStyle: Int = 1,         // 0 off, 1 sans, 2 bold, 3 outline, 4 serif, 5 mono
+    val aodSpeedoStyle: Int = 0,        // 0 arc, 1 thick, 2 thin, 3 dotted, 4 dashed, 5 numeric
+    val aodDetailsStyle: Int = 0,       // 0 outlined, 1 flat, 2 brackets, 3 circles
+    val aodColor: Long = 0xFF95D59B,
+    val aodBrightness: Int = 100
+) {
+    val isRomanian: Boolean
+        get() = when (language) {
+            "ro" -> true
+            "en" -> false
+            else -> java.util.Locale.getDefault().language == "ro"
+        }
+}
+
+/** Charging statistic per battery level (1% resolution). */
+data class LevelStat(
+    val batteryPercent: Int,
+    val avgWatts: Float,
+    val maxWatts: Float,
+    val avgTempCelsius: Float
 )
+
+/** The current charging or discharging period, measured since the app/state changed. */
+data class ActivePeriod(
+    val charging: Boolean = false,
+    val startMs: Long = System.currentTimeMillis(),
+    val startPercent: Int = 0,
+    val energySumWatts: Double = 0.0,
+    val samples: Int = 0
+) {
+    val avgWatts: Float get() = if (samples > 0) (energySumWatts / samples).toFloat() else 0f
+}

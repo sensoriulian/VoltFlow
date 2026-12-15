@@ -16,7 +16,7 @@ interface BatteryDao {
     @Update
     suspend fun updateSession(session: ChargingSessionEntity)
 
-    @Query("SELECT * FROM charging_sessions ORDER BY startTimeMs DESC LIMIT 50")
+    @Query("SELECT * FROM charging_sessions ORDER BY startTimeMs DESC LIMIT 300")
     fun observeRecentSessions(): Flow<List<ChargingSessionEntity>>
 
     @Query("SELECT * FROM charging_sessions WHERE id = :sessionId")
@@ -30,14 +30,15 @@ interface BatteryDao {
 
     @Query(
         """
-        SELECT batteryPercent, AVG(powerWatts) as avgWatts, COUNT(*) as sampleCount
+        SELECT batteryPercent, AVG(powerWatts) AS avgWatts, MAX(powerWatts) AS maxWatts,
+               AVG(temperatureCelsius) AS avgTemp
         FROM session_points
         WHERE powerWatts > 0.5
         GROUP BY batteryPercent
         ORDER BY batteryPercent ASC
         """
     )
-    fun observePowerByBatteryLevel(): Flow<List<PowerLevelTuple>>
+    fun observeLevelStats(): Flow<List<LevelStatTuple>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBenchmark(benchmark: ChargerBenchmarkEntity)
@@ -51,15 +52,22 @@ interface BatteryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHealthRecord(record: HealthRecordEntity)
 
-    @Query("SELECT * FROM health_records ORDER BY dateEpochDay ASC LIMIT 90")
+    @Query("SELECT * FROM health_records ORDER BY dateEpochDay ASC LIMIT 180")
     fun observeHealthHistory(): Flow<List<HealthRecordEntity>>
 
     @Query("SELECT COUNT(*) FROM health_records WHERE dateEpochDay = :epochDay")
     suspend fun countHealthRecordsForDay(epochDay: Long): Int
+
+    @Query("DELETE FROM session_points")
+    suspend fun clearSessionPoints()
+
+    @Query("DELETE FROM charging_sessions")
+    suspend fun clearSessions()
 }
 
-data class PowerLevelTuple(
+data class LevelStatTuple(
     val batteryPercent: Int,
     val avgWatts: Float,
-    val sampleCount: Int
+    val maxWatts: Float,
+    val avgTemp: Float
 )

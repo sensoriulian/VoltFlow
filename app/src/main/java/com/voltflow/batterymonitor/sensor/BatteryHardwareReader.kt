@@ -31,7 +31,8 @@ class BatteryHardwareReader(private val context: Context) {
 
     fun readSnapshot(
         customDesignCapacityMah: Int = 0,
-        invertSignOverride: Boolean = false
+        invertSignOverride: Boolean = false,
+        dualCellMode: Boolean = false
     ): LiveBatteryState {
         val intentFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
         val batteryStatus: Intent? = context.registerReceiver(null, intentFilter)
@@ -69,7 +70,9 @@ class BatteryHardwareReader(private val context: Context) {
 
         // Voltage in mV
         val rawVoltage = batteryStatus?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 4000) ?: 4000
-        val voltageMv = if (rawVoltage < 100) rawVoltage * 1000 else rawVoltage
+        val cellVoltageMv = if (rawVoltage < 100) rawVoltage * 1000 else rawVoltage
+        // Some dual-cell phones report the voltage of one cell only; double it on request
+        val voltageMv = if (dualCellMode) cellVoltageMv * 2 else cellVoltageMv
 
         // Temperature in tenths of a degree Celsius
         val rawTemp = batteryStatus?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 300) ?: 300
